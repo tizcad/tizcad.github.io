@@ -1,0 +1,35 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const get_exported_obj_bytes: (a: number) => void;
+export const get_exported_ply_bytes: (a: number) => void;
+export const get_exported_step_bytes: (a: number) => void;
+export const get_exported_stl_bytes: (a: number) => void;
+export const load_obj_from_js: (a: number, b: number) => number;
+export const load_ply_as_pc_from_js: (a: number, b: number) => number;
+export const load_ply_from_js: (a: number, b: number) => number;
+export const load_step_from_js: (a: number, b: number) => number;
+export const load_stl_from_js: (a: number, b: number) => number;
+export const load_tuff_from_js: (a: number, b: number) => number;
+export const save_file_in_browser: (a: number, b: number, c: number, d: number) => void;
+export const start_viewer: (a: number) => void;
+export const trigger_html_file_input: () => void;
+export const free_tuff_byte_array_c: (a: number) => void;
+export const import_obj_to_tuff_c: (a: number, b: number) => void;
+export const import_ply_to_tuff_c: (a: number, b: number) => void;
+export const import_step_to_tuff_c: (a: number, b: number) => void;
+export const import_stl_to_tuff_c: (a: number, b: number) => void;
+export const __wasm_bindgen_func_elem_2776: (a: number, b: number, c: number, d: any) => void;
+export const __wasm_bindgen_func_elem_732: (a: number, b: number, c: any) => void;
+export const __wasm_bindgen_func_elem_734: (a: number, b: number, c: number) => void;
+export const __wasm_bindgen_func_elem_736: (a: number, b: number) => void;
+export const __wbindgen_export: (a: number, b: number) => number;
+export const __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_export3: (a: number, b: number, c: number) => void;
+export const __wbindgen_export4: (a: number) => void;
+export const __wbindgen_export5: () => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_export6: (a: number, b: number) => void;
+export const __wbindgen_add_to_stack_pointer: (a: number) => number;
+export const __wbindgen_export7: (a: number) => void;
+export const __wbindgen_start: () => void;
