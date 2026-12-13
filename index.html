@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="robots" content="index, follow" />
+    <title>TizCAD</title>
+    <link rel="icon" type="image/png" href="src/favicon.png">
+    <link rel="stylesheet" href="src/styles.css" />
+    <script src="./coi-serviceworker.js"></script>
+</head>
+<body class="viewer-body">
+
+    <div class="viewport-container">
+        <input type="file" id="tuff-file-picker" accept=".step,.stp,.stl,.obj,.ply,.tuff" style="display: none;" onchange="handleFileSelect(this)"/>
+
+        <canvas id="canvas_id"></canvas>
+
+        <div class="bottom-metrics">
+            <a href="download.html" class="home-link">
+                <span class="tech-tag">Get Desktop App</span>
+            </a>
+
+            <button class="btn-open-file" onclick="window.openFileDialog(false)">
+                📂 Import (STEP/STL/OBJ/PLY/TUFF)
+            </button>
+            
+            <button class="btn-open-file" onclick="window.openFileDialog(true)">
+                ☁ PLY as Point Cloud
+            </button>
+
+            <button class="btn-open-file" onclick="document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()">
+                ⛶ Fullscreen
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import init from './static/js/tizcad.js';
+
+        let wasmInstance = null;
+        let importAsPointCloud = false;
+
+        window.openFileDialog = function(asPointCloud) {
+            importAsPointCloud = !!asPointCloud;
+            const picker = document.getElementById('tuff-file-picker');
+            if (picker) {
+                picker.value = '';
+                picker.click();
+            }
+        };
+
+        async function bootEngine() {
+            const canvas = document.getElementById('canvas_id');
+            if (!canvas) return;
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+
+            try {
+                wasmInstance = await init();
+                console.log("3D View Engine successfully initialized in WebGL2");
+                
+                const wasmModule = await import('./static/js/tizcad.js');
+                if (typeof wasmModule.start_viewer === 'function') {
+                    wasmModule.start_viewer();
+                    console.log("Eframe WebRunner is running on an HTML5 Canvas");
+                }
+            } catch (err) {
+                console.error("Critical error initializing the graphics engine:", err);
+            }
+        }
+
+        window.handleFileSelect = function(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            console.log(`[Bytes] Loading file "${file.name}" into RAM`);
+            
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const arrayBuffer = e.target.result;
+                const fileBytes = new Uint8Array(arrayBuffer);
+
+                try {
+                    const wasmModule = await import('./static/js/tizcad.js');
+                    let success = false;
+                    
+                    console.log(`Passing DATA to a WASM parser for format .${ext}...`);
+
+                    if (ext === 'tuff') {
+                        success = wasmModule.load_tuff_from_js(fileBytes); 
+                    } else if (ext === 'obj') {
+                        success = wasmModule.load_obj_from_js(fileBytes); 
+                    } else if (ext === 'stl') {
+                        success = wasmModule.load_stl_from_js(fileBytes);
+                    } else if (ext === 'ply') {
+                        if (importAsPointCloud && typeof wasmModule.load_ply_point_cloud_from_js === 'function') {
+                            success = wasmModule.load_ply_point_cloud_from_js(fileBytes);
+                        } else {
+                            success = wasmModule.load_ply_from_js(fileBytes);
+                        }
+                    } else if (ext === 'step' || ext === 'stp') {
+                        success = wasmModule.load_step_from_js(fileBytes);
+                    } else {
+                        console.warn(`The .${ext} format is not supported by the kernel`);
+                        return;
+                    }
+
+                    if (success) {
+                        console.log(`SUCCESS: Topology .${ext} was successfully deserialized`);
+                    } else {
+                        console.error(`REJECTED: The kernel returned false during the build of .${ext}. Check the parser`);
+                    }
+
+                } catch (err) {
+                    console.error("Critical data transfer error in WASM:", err);
+                }
+            };
+            
+            reader.readAsArrayBuffer(file); 
+        };
+
+        window.triggerTestRender = async function(target) {
+            if (!target) return;
+            console.log(`Sending a command to trigger a built-in test: ${target}`);
+            
+            try {
+                const wasmModule = await import('./static/js/tizcad.js');
+                if (typeof wasmModule.trigger_core_render === 'function') {
+                    const ok = wasmModule.trigger_core_render(target);
+                    console.log(`Test rendering status [${target}]:`, ok);
+                } else {
+                    console.warn("The function render was not found in the WASM module");
+                }
+            } catch (err) {
+                console.error("Error invoking rendering trigger:", err);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            bootEngine();
+        });
+    </script>
+</body>
+</html>
